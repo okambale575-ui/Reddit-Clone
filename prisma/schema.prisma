@@ -1,0 +1,108 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String            @id @default(cuid())
+  username     String            @unique
+  email        String            @unique
+  password     String
+  karma        Int               @default(12)
+  createdAt    DateTime          @default(now())
+  comments     Comment[]
+  commentVotes CommentVote[]
+  memberships  CommunityMember[]
+  posts        Post[]
+  votes        Vote[]
+  createdCommunities Community[] @relation("CommunityCreator")
+}
+
+model Community {
+  id          String   @id @default(cuid())
+  name        String
+  slug        String   @unique
+  logo        String?
+  description String?
+  minKarma    Int      @default(0)
+
+  creatorId   String?
+  creator     User?    @relation("CommunityCreator", fields: [creatorId], references: [id])
+
+  createdAt   DateTime @default(now())
+
+  members     CommunityMember[]
+  posts       Post[]
+}
+
+model CommunityMember {
+  id          String    @id @default(cuid())
+  userId      String
+  communityId String
+  community   Community @relation(fields: [communityId], references: [id])
+  user        User      @relation(fields: [userId], references: [id])
+
+  @@unique([userId, communityId])
+}
+
+model Post {
+  id          String @id @default(cuid())
+
+  title       String
+  content     String
+
+  image       String?
+  video       String?
+
+  flair       String?
+
+  userId      String
+  communityId String
+
+  createdAt   DateTime @default(now())
+
+  comments    Comment[]
+  community   Community @relation(fields: [communityId], references: [id])
+  user        User @relation(fields: [userId], references: [id])
+  votes       Vote[]
+}
+
+model Vote {
+  id     String @id @default(cuid())
+  userId String
+  postId String
+  value  Int
+  post   Post   @relation(fields: [postId], references: [id])
+  user   User   @relation(fields: [userId], references: [id])
+
+  @@unique([userId, postId])
+}
+
+model Comment {
+  id           String        @id @default(cuid())
+  text         String
+  userId       String
+  postId       String
+  createdAt    DateTime      @default(now())
+  parentId     String?
+  parent       Comment?      @relation("CommentReplies", fields: [parentId], references: [id])
+  replies      Comment[]     @relation("CommentReplies")
+  post         Post          @relation(fields: [postId], references: [id])
+  user         User          @relation(fields: [userId], references: [id])
+  commentVotes CommentVote[]
+}
+
+model CommentVote {
+  id        String  @id @default(cuid())
+  value     Int
+  userId    String
+  commentId String
+  comment   Comment @relation(fields: [commentId], references: [id])
+  user      User    @relation(fields: [userId], references: [id])
+
+  @@unique([userId, commentId])
+}
